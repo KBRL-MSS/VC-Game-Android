@@ -12,4 +12,5 @@ object HomeGraphRoutes {
     const val JOIN_PARTY = "join_party"
     const val TIC_TAC_TOE_GAME = "tic_tac_toe_game"
     const val SNAKE_GAME = "snake_game"
+    const val GAME_2048 = "game_2048"
 }

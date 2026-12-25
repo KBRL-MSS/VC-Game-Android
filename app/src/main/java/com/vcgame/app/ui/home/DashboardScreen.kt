@@ -68,6 +68,7 @@ fun DashboardScreen(
     onLogout: () -> Unit,
     onPlayTicTacToe: () -> Unit,
     onPlaySnake: () -> Unit,
+    onPlay2048: () -> Unit,
     onGoToDashboard: () -> Unit,
     onGoToJoinParty: () -> Unit,
     onGoToCreateParty: () -> Unit
@@ -103,6 +104,11 @@ fun DashboardScreen(
             name = "Tic Tac Toe",
             imageRes = R.drawable.ic_tictactoe,
             onPlay = onPlayTicTacToe
+        ),
+        GameItem(
+            name = "2048",
+            imageRes = R.drawable.ic_2048,
+            onPlay = onPlay2048
         ),
         GameItem(
             name = "More Games Soon",
@@ -293,7 +299,7 @@ fun GameCard(game: GameItem) {
                 onClick = game.onPlay,
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 shape = RoundedCornerShape(12.dp),
-                enabled = game.name == "Tic Tac Toe" || game.name == "Snake"
+                enabled = game.name == "Tic Tac Toe" || game.name == "Snake" || game.name == "2048"
             ) {
                 Text("Play")
             }
@@ -327,7 +333,8 @@ fun DashboardScreenPreview() {
             onGoToJoinParty = {},
             onGoToCreateParty = {},
             onPlayTicTacToe = {},
-            onPlaySnake = {}
+            onPlaySnake = {},
+            onPlay2048 = {}
         )
     }
 }

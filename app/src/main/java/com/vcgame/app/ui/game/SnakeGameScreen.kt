@@ -5,7 +5,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -22,7 +21,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -46,11 +44,13 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "se
 enum class Direction { UP, DOWN, LEFT, RIGHT }
 
 data class SnakeState(
-    val snake: List<Pair<Int, Int>> = listOf(Pair(10, 10), Pair(10, 11), Pair(10, 12)),
-    val food: Pair<Int, Int> = Pair(5, 5),
+    val snake: List<Pair<Int, Int>> = emptyList(),
+    val food: Pair<Int, Int> = Pair(0, 0),
     val direction: Direction = Direction.UP,
     val isGameOver: Boolean = false,
-    val score: Int = 0
+    val score: Int = 0,
+    val gridWidth: Int = 20,
+    val gridHeight: Int = 20
 )
 
 class SnakeViewModel(private val context: Context) : ViewModel() {
@@ -59,18 +59,24 @@ class SnakeViewModel(private val context: Context) : ViewModel() {
     private val _state = MutableStateFlow(SnakeState())
     val state: StateFlow<SnakeState> = _state.asStateFlow()
 
+    private var nextDirection: Direction = Direction.UP
+
     val highScore: Flow<Int> = context.dataStore.data
         .map { preferences ->
             preferences[HIGH_SCORE_KEY] ?: 0
         }
 
-    init {
-        startGame()
-    }
-
-    fun startGame() {
+    fun startGame(width: Int, height: Int) {
+        val startX = width / 2
+        val startY = height / 2
+        val startSnake = listOf(Pair(startX, startY), Pair(startX, startY + 1), Pair(startX, startY + 2))
+        
+        nextDirection = Direction.UP
         _state.value = SnakeState(
-            food = generateFood(listOf(Pair(10, 10), Pair(10, 11), Pair(10, 12)))
+            snake = startSnake,
+            food = generateFood(startSnake, width, height),
+            gridWidth = width,
+            gridHeight = height
         )
         viewModelScope.launch {
             while (!_state.value.isGameOver) {
@@ -87,12 +93,15 @@ class SnakeViewModel(private val context: Context) : ViewModel() {
             newDirection == Direction.LEFT && currentDirection != Direction.RIGHT ||
             newDirection == Direction.RIGHT && currentDirection != Direction.LEFT
         ) {
-            _state.value = _state.value.copy(direction = newDirection)
+            nextDirection = newDirection
         }
     }
 
     private fun moveSnake() {
+        _state.value = _state.value.copy(direction = nextDirection)
         val currentState = _state.value
+        if (currentState.snake.isEmpty()) return
+
         val head = currentState.snake.first()
         val newHead = when (currentState.direction) {
             Direction.UP -> Pair(head.first, head.second - 1)
@@ -101,7 +110,9 @@ class SnakeViewModel(private val context: Context) : ViewModel() {
             Direction.RIGHT -> Pair(head.first + 1, head.second)
         }
 
-        if (newHead.first < 0 || newHead.first >= 20 || newHead.second < 0 || newHead.second >= 20 || currentState.snake.contains(newHead)) {
+        if (newHead.first < 0 || newHead.first >= currentState.gridWidth || 
+            newHead.second < 0 || newHead.second >= currentState.gridHeight || 
+            currentState.snake.contains(newHead)) {
             _state.value = currentState.copy(isGameOver = true)
             saveHighScore(currentState.score)
             return
@@ -112,7 +123,7 @@ class SnakeViewModel(private val context: Context) : ViewModel() {
             val newScore = currentState.score + 1
             _state.value = currentState.copy(
                 snake = newSnake,
-                food = generateFood(newSnake),
+                food = generateFood(newSnake, currentState.gridWidth, currentState.gridHeight),
                 score = newScore
             )
         } else {
@@ -120,10 +131,11 @@ class SnakeViewModel(private val context: Context) : ViewModel() {
         }
     }
 
-    private fun generateFood(snake: List<Pair<Int, Int>>): Pair<Int, Int> {
+    private fun generateFood(snake: List<Pair<Int, Int>>, width: Int, height: Int): Pair<Int, Int> {
+        if (width <= 0 || height <= 0) return Pair(0, 0)
         var food: Pair<Int, Int>
         do {
-            food = Pair(Random.nextInt(20), Random.nextInt(20))
+            food = Pair(Random.nextInt(width), Random.nextInt(height))
         } while (snake.contains(food))
         return food
     }
@@ -147,6 +159,7 @@ fun SnakeGameScreen(onBack: () -> Unit) {
     val viewModel: SnakeViewModel = viewModel { SnakeViewModel(context) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val highScore by viewModel.highScore.collectAsStateWithLifecycle(initialValue = 0)
+    var hasStarted by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -159,7 +172,7 @@ fun SnakeGameScreen(onBack: () -> Unit) {
                 },
                 actions = {
                     if (state.isGameOver) {
-                        IconButton(onClick = { viewModel.startGame() }) {
+                        IconButton(onClick = { hasStarted = false }) {
                             Icon(Icons.Default.Refresh, contentDescription = "Restart")
                         }
                     }
@@ -171,24 +184,23 @@ fun SnakeGameScreen(onBack: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(16.dp),
+                .background(MaterialTheme.colorScheme.surface),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(text = "Score: ${state.score}", style = MaterialTheme.typography.titleLarge)
                 Text(text = "High Score: $highScore", style = MaterialTheme.typography.titleLarge)
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier
-                    .weight(1f)
-                    .aspectRatio(1f)
+                    .fillMaxSize()
+                    .padding(8.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
                     .pointerInput(Unit) {
@@ -205,37 +217,51 @@ fun SnakeGameScreen(onBack: () -> Unit) {
                         }
                     }
             ) {
+                val tileSizeDp = 22.dp
+                val cols = (maxWidth / tileSizeDp).toInt()
+                val rows = (maxHeight / tileSizeDp).toInt()
+
+                LaunchedEffect(cols, rows, hasStarted) {
+                    if (!hasStarted && cols > 0 && rows > 0) {
+                        viewModel.startGame(cols, rows)
+                        hasStarted = true
+                    }
+                }
+
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val tileSize = size.width / 20
+                    if (state.gridWidth > 0 && state.gridHeight > 0) {
+                        val tileW = size.width / state.gridWidth
+                        val tileH = size.height / state.gridHeight
 
-                    // Draw Food
-                    drawRect(
-                        color = Color.Red,
-                        topLeft = Offset(state.food.first * tileSize, state.food.second * tileSize),
-                        size = Size(tileSize, tileSize)
-                    )
-
-                    // Draw Snake
-                    state.snake.forEachIndexed { index, part ->
-                        val color = if (index == 0) Color.Green else Color.DarkGray
+                        // Draw Food
                         drawRect(
-                            color = color,
-                            topLeft = Offset(part.first * tileSize, part.second * tileSize),
-                            size = Size(tileSize, tileSize)
+                            color = Color.Red,
+                            topLeft = Offset(state.food.first * tileW, state.food.second * tileH),
+                            size = Size(tileW, tileH)
                         )
-                        // Add eyes to the head
-                        if (index == 0) {
-                            val eyeSize = tileSize / 5
-                            drawCircle(
-                                color = Color.White,
-                                radius = eyeSize,
-                                center = Offset(part.first * tileSize + tileSize / 4, part.second * tileSize + tileSize / 4)
+
+                        // Draw Snake
+                        state.snake.forEachIndexed { index, part ->
+                            val color = if (index == 0) Color.Green else Color.DarkGray
+                            drawRect(
+                                color = color,
+                                topLeft = Offset(part.first * tileW, part.second * tileH),
+                                size = Size(tileW, tileH)
                             )
-                            drawCircle(
-                                color = Color.White,
-                                radius = eyeSize,
-                                center = Offset(part.first * tileSize + 3 * tileSize / 4, part.second * tileSize + tileSize / 4)
-                            )
+                            // Add eyes to the head
+                            if (index == 0) {
+                                val eyeSize = tileW / 5
+                                drawCircle(
+                                    color = Color.White,
+                                    radius = eyeSize,
+                                    center = Offset(part.first * tileW + tileW / 4, part.second * tileH + tileH / 4)
+                                )
+                                drawCircle(
+                                    color = Color.White,
+                                    radius = eyeSize,
+                                    center = Offset(part.first * tileW + 3 * tileW / 4, part.second * tileH + tileH / 4)
+                                )
+                            }
                         }
                     }
                 }
@@ -255,16 +281,13 @@ fun SnakeGameScreen(onBack: () -> Unit) {
                                 fontWeight = FontWeight.Bold
                             )
                             Spacer(modifier = Modifier.height(16.dp))
-                            Button(onClick = { viewModel.startGame() }) {
+                            Button(onClick = { hasStarted = false }) {
                                 Text("Try Again")
                             }
                         }
                     }
                 }
             }
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(text = "Swipe to Control", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
