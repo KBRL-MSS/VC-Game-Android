@@ -14,6 +14,10 @@ import com.vcgame.app.ui.party.JoinPartyScreen
 import com.vcgame.app.ui.party.PartyDetailsScreen
 import com.vcgame.app.ui.game.TicTacToeGameScreen
 import com.vcgame.app.ui.game.SnakeGameScreen
+import com.vcgame.app.ui.game.Game2048Screen
+import com.vcgame.app.ui.game.MemoryMatchScreen
+import com.vcgame.app.ui.game.SudokuScreen
+import com.vcgame.app.ui.game.MinesweeperScreen
 import com.vcgame.app.ui.theme.AppTheme
 
 /**
@@ -45,6 +49,10 @@ fun HomeScreen(
                 onGoToJoinParty = {homeNavController.navigate(HomeGraphRoutes.JOIN_PARTY)},
                 onPlayTicTacToe = {homeNavController.navigate(HomeGraphRoutes.TIC_TAC_TOE_GAME)},
                 onPlaySnake = {homeNavController.navigate(HomeGraphRoutes.SNAKE_GAME)},
+                onPlay2048 = {homeNavController.navigate(HomeGraphRoutes.GAME_2048)},
+                onPlayMemoryMatch = {homeNavController.navigate(HomeGraphRoutes.MEMORY_MATCH)},
+                onPlaySudoku = {homeNavController.navigate(HomeGraphRoutes.SUDOKU)},
+                onPlayMinesweeper = {homeNavController.navigate(HomeGraphRoutes.MINESWEEPER)},
                 onLogout = {
                     // Navigate back to the Login screen in the main graph
                     // This clears the entire main graph back stack and navigates to LOGIN
@@ -96,6 +104,30 @@ fun HomeScreen(
 
         composable (HomeGraphRoutes.SNAKE_GAME){
             SnakeGameScreen(
+                onBack = {homeNavController.navigate(HomeGraphRoutes.DASHBOARD)}
+            )
+        }
+
+        composable (HomeGraphRoutes.GAME_2048){
+            Game2048Screen(
+                onBack = {homeNavController.navigate(HomeGraphRoutes.DASHBOARD)}
+            )
+        }
+
+        composable (HomeGraphRoutes.MEMORY_MATCH){
+            MemoryMatchScreen(
+                onBack = {homeNavController.navigate(HomeGraphRoutes.DASHBOARD)}
+            )
+        }
+
+        composable (HomeGraphRoutes.SUDOKU){
+            SudokuScreen(
+                onBack = {homeNavController.navigate(HomeGraphRoutes.DASHBOARD)}
+            )
+        }
+
+        composable (HomeGraphRoutes.MINESWEEPER){
+            MinesweeperScreen(
                 onBack = {homeNavController.navigate(HomeGraphRoutes.DASHBOARD)}
             )
         }
