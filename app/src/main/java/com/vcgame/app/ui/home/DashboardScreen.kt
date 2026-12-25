@@ -69,6 +69,9 @@ fun DashboardScreen(
     onPlayTicTacToe: () -> Unit,
     onPlaySnake: () -> Unit,
     onPlay2048: () -> Unit,
+    onPlayMemoryMatch: () -> Unit,
+    onPlaySudoku: () -> Unit,
+    onPlayMinesweeper: () -> Unit,
     onGoToDashboard: () -> Unit,
     onGoToJoinParty: () -> Unit,
     onGoToCreateParty: () -> Unit
@@ -109,6 +112,21 @@ fun DashboardScreen(
             name = "2048",
             imageRes = R.drawable.ic_2048,
             onPlay = onPlay2048
+        ),
+        GameItem(
+            name = "Memory Match",
+            imageRes = R.drawable.ic_memory,
+            onPlay = onPlayMemoryMatch
+        ),
+        GameItem(
+            name = "Sudoku",
+            imageRes = R.drawable.ic_sudoku,
+            onPlay = onPlaySudoku
+        ),
+        GameItem(
+            name = "Minesweeper",
+            imageRes = R.drawable.ic_minesweeper,
+            onPlay = onPlayMinesweeper
         ),
         GameItem(
             name = "More Games Soon",
@@ -299,7 +317,7 @@ fun GameCard(game: GameItem) {
                 onClick = game.onPlay,
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 shape = RoundedCornerShape(12.dp),
-                enabled = game.name == "Tic Tac Toe" || game.name == "Snake" || game.name == "2048"
+                enabled = game.name == "Tic Tac Toe" || game.name == "Snake" || game.name == "2048" || game.name == "Memory Match" || game.name == "Sudoku" || game.name == "Minesweeper"
             ) {
                 Text("Play")
             }
@@ -334,7 +352,10 @@ fun DashboardScreenPreview() {
             onGoToCreateParty = {},
             onPlayTicTacToe = {},
             onPlaySnake = {},
-            onPlay2048 = {}
+            onPlay2048 = {},
+            onPlayMemoryMatch = {},
+            onPlaySudoku = {},
+            onPlayMinesweeper = {}
         )
     }
 }
